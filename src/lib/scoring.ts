@@ -1,25 +1,56 @@
 import type { AccuracyTier, GuessResult, Question } from "@/types/game";
 import { snapToStep } from "./slider";
 
+/**
+ * Each answer type has its own idea of a "full miss". Accuracy falls from 100
+ * at an exact answer to 0 at the tolerance, so the player sees one comparable
+ * number no matter what kind of question they answered.
+ *
+ * - quantity (log): one order of magnitude (10x) off.
+ * - quantity (linear/discrete): half the slider span.
+ * - percent: 15 percentage points off.
+ * - year: 30 years off, unless the question sets its own `scale` (for example
+ *   200 for a question about ancient history).
+ */
+export const QUANTITY_TOLERANCE = 1;
+export const LINEAR_TOLERANCE = 0.5;
+export const PERCENT_TOLERANCE = 15;
+export const YEAR_TOLERANCE = 30;
+
+/**
+ * Normalised miss: 0 is exact and 1 is the point where the question scores
+ * zero. Values above 1 are clamped to 0 accuracy by `getAccuracy`.
+ */
 export function getError(question: Question, guess: number): number {
   if (question.answerType === "percent") {
-    // Ten percentage points is one error unit; a 15-point miss scores zero.
-    return Math.abs(guess - question.answer) / 10;
+    return Math.abs(guess - question.answer) / PERCENT_TOLERANCE;
   }
 
   if (question.answerType === "year") {
-    const scale = question.scale ?? 10;
-    return Math.log10(1 + Math.abs(guess - question.answer) / scale);
+    return (
+      Math.abs(guess - question.answer) / (question.scale ?? YEAR_TOLERANCE)
+    );
   }
 
   if (question.answer > 0 && guess > 0) {
-    return Math.abs(Math.log10(guess / question.answer));
+    return Math.abs(Math.log10(guess / question.answer)) / QUANTITY_TOLERANCE;
   }
 
   // Linear quantities can include zero or negative answers, where a log ratio
   // is undefined. Fall back to a span-normalised absolute error.
   const span = Math.max(question.input.max - question.input.min, 1);
-  return (Math.abs(guess - question.answer) / span) * 3;
+  return Math.abs(guess - question.answer) / span / LINEAR_TOLERANCE;
+}
+
+/** The single 0-100 metric shown for every answer type. */
+export function getAccuracy(question: Question, guess: number): number {
+  return 100 * Math.max(0, 1 - getError(question, guess));
+}
+
+/** How far off a log-scale quantity guess is, as a symmetric fold. */
+export function getFoldError(guess: number, answer: number): number {
+  if (guess <= 0 || answer <= 0) return 1;
+  return guess >= answer ? guess / answer : answer / guess;
 }
 
 export function defaultGuess(question: Question): number {
@@ -39,25 +70,28 @@ export function defaultGuess(question: Question): number {
   return snapToStep(raw, question.input);
 }
 
-export function getTier(foldError: number): AccuracyTier {
-  if (foldError <= 1.05) return "🎯";
-  if (foldError <= 1.25) return "🟢";
-  if (foldError <= 2) return "🟡";
-  if (foldError <= 10) return "🟠";
+/**
+ * Tiers come from the same accuracy number, so a 90% year guess and a 90%
+ * quantity guess earn the same mark.
+ */
+export function getTier(accuracy: number): AccuracyTier {
+  if (accuracy >= 95) return "🎯";
+  if (accuracy >= 80) return "🟢";
+  if (accuracy >= 60) return "🟡";
+  if (accuracy >= 30) return "🟠";
   return "🔴";
 }
 
 export function scoreGuess(question: Question, guess: number): GuessResult {
   const error = getError(question, guess);
-  const foldError = Math.pow(10, error);
-  const score = Math.round(100 * Math.max(0, 1 - error / 1.5));
+  const accuracy = 100 * Math.max(0, 1 - error);
   return {
     questionId: question.id,
     guess,
-    score,
+    accuracy,
+    score: Math.round(accuracy),
     error,
-    foldError,
-    tier: getTier(foldError),
+    tier: getTier(accuracy),
   };
 }
 
@@ -65,9 +99,13 @@ export function getDailyScore(results: GuessResult[]): number {
   return results.reduce((sum, result) => sum + result.score, 0);
 }
 
-export function getAverageFoldError(results: GuessResult[]): number {
+/**
+ * Mean accuracy across the day's questions. This is the single headline
+ * metric, shown with two decimal places.
+ */
+export function getAverageAccuracy(results: GuessResult[]): number {
   if (!results.length) return 0;
-  const meanError =
-    results.reduce((sum, result) => sum + result.error, 0) / results.length;
-  return Math.pow(10, meanError);
+  return (
+    results.reduce((sum, result) => sum + result.accuracy, 0) / results.length
+  );
 }

@@ -5,14 +5,12 @@ import {
   formatQuestionNumber,
   unitLabel,
 } from "@/lib/format";
+import { getFoldError } from "@/lib/scoring";
 
-function accuracyLabel(question: Question, result: GuessResult, difference: number) {
-  const direction =
-    result.guess > question.answer
-      ? "too high"
-      : result.guess < question.answer
-        ? "too low"
-        : "exactly right";
+function missLabel(question: Question, result: GuessResult, difference: number) {
+  if (difference === 0) return "spot on";
+
+  const direction = result.guess > question.answer ? "too high" : "too low";
 
   if (question.answerType === "percent") {
     return `${formatNumber(difference)} percentage points ${direction}`;
@@ -23,7 +21,7 @@ function accuracyLabel(question: Question, result: GuessResult, difference: numb
   if (question.input.kind !== "log") {
     return `${formatNumber(difference)} ${question.input.unit} ${direction}`;
   }
-  return `${formatFold(result.foldError)} off`;
+  return `${formatFold(getFoldError(result.guess, question.answer))} off`;
 }
 
 export function AnswerReveal({
@@ -38,12 +36,9 @@ export function AnswerReveal({
   isLast: boolean;
 }) {
   const difference = Math.abs(result.guess - question.answer);
-  const close =
-    question.answerType === "percent" || question.input.kind !== "log"
-      ? result.score >= 60
-      : result.foldError <= 2;
+  const close = result.accuracy >= 60;
   const title =
-    result.score === 100 ? "Nailed it!" : close ? "Pretty close." : "Well... ish.";
+    difference === 0 ? "Nailed it!" : close ? "Pretty close." : "Well... ish.";
   const unit = unitLabel(question);
 
   return (
@@ -77,7 +72,7 @@ export function AnswerReveal({
         </div>
         <div>
           <span className="eyebrow">ACCURACY</span>
-          <strong>{accuracyLabel(question, result, difference)}</strong>
+          <strong>{missLabel(question, result, difference)}</strong>
         </div>
       </div>
       <p className="fun-fact">{question.fact}</p>

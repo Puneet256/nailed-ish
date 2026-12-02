@@ -1,5 +1,10 @@
 import { describe, expect, it } from "vitest";
-import { getDailySet, getDayNumber, localDateKey } from "./dates";
+import {
+  getDayNumber,
+  getDayNumberForDateKey,
+  localDateKey,
+  msUntilNextLocalMidnight,
+} from "./dates";
 
 describe("localDateKey", () => {
   it("formats a local date as YYYY-MM-DD", () => {
@@ -23,15 +28,26 @@ describe("getDayNumber", () => {
   });
 });
 
-describe("getDailySet", () => {
-  it("cycles through the available sets", () => {
-    const sets = [["a"], ["b"]];
-    expect(getDailySet(sets, 1)).toEqual(["a"]);
-    expect(getDailySet(sets, 2)).toEqual(["b"]);
-    expect(getDailySet(sets, 3)).toEqual(["a"]);
+describe("getDayNumberForDateKey", () => {
+  it("matches getDayNumber for local date keys", () => {
+    expect(getDayNumberForDateKey("2026-11-25")).toBe(1);
+    expect(getDayNumberForDateKey("2026-11-26")).toBe(2);
+    expect(getDayNumberForDateKey("2026-12-25")).toBe(31);
   });
 
-  it("falls back safely when there are no sets", () => {
-    expect(getDailySet<string>([], 5)).toEqual([]);
+  it("clamps dates before launch to day 1", () => {
+    expect(getDayNumberForDateKey("2020-01-01")).toBe(1);
+  });
+});
+
+describe("msUntilNextLocalMidnight", () => {
+  it("counts down to the next local midnight", () => {
+    const now = new Date(2026, 11, 2, 23, 59, 0);
+    expect(msUntilNextLocalMidnight(now)).toBe(60_250);
+  });
+
+  it("handles the start of a day", () => {
+    const now = new Date(2026, 11, 2, 0, 0, 0);
+    expect(msUntilNextLocalMidnight(now)).toBe(86_400_250);
   });
 });

@@ -31,7 +31,7 @@ out/ (static site)
 | `unit` | Shown next to the answer, e.g. `metres`, `year`, `%`. |
 | `min`, `max`, `step` | Slider configuration. `min < max`, `step > 0`. |
 | `answer` | Must be inside `[min, max]`. |
-| `scale` | Year questions only. Scoring tolerance, e.g. `10`. |
+| `scale` | Year questions only. Accuracy tolerance in years. Defaults to `30`; use a larger value (e.g. `200`) for questions set centuries ago. |
 | `sourceName` | Short citation, e.g. `Pew Research Center`. |
 | `sourceUrl` | Absolute `http(s)` URL with no spaces or non-ASCII characters. |
 | `asOf` | Year (`2024`) or full date (`2026-11-28`) the figure refers to. |

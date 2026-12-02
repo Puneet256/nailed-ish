@@ -1,13 +1,13 @@
 "use client";
 
 import { useState } from "react";
-import { formatFold } from "@/lib/format";
 
-export function ShareButton({ dayNumber, score, tiers, average }: {
-  dayNumber: number; score: number; tiers: string; average: number;
+export function ShareButton({ dayNumber, score, tiers, averageAccuracy }: {
+  dayNumber: number; score: number; tiers: string; averageAccuracy: number;
 }) {
   const [copied, setCopied] = useState(false);
-  const shareText = `nailed...ish #${dayNumber}\n${tiers}\n${score}/500 · Avg ${formatFold(average)} off\nHow close can you get?`;
+  const averageLabel = averageAccuracy.toFixed(2);
+  const shareText = `nailed...ish #${dayNumber}\n${tiers}\n${score}/500 · Avg accuracy ${averageLabel}%\nHow close can you get?`;
 
   async function share() {
     // Kick off both actions in the same tick. Awaiting the clipboard first

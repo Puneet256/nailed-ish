@@ -58,7 +58,6 @@
       },
       "prompt": "In what year did the first iPhone go on sale?",
       "answer": 2007,
-      "scale": 10,
       "source": {
         "name": "Apple Newsroom",
         "url": "https://www.apple.com/newsroom/",
@@ -147,7 +146,6 @@
       },
       "prompt": "In what year did the first modern Olympic Games take place?",
       "answer": 1896,
-      "scale": 20,
       "source": {
         "name": "Olympics",
         "url": "https://olympics.com/",
@@ -214,7 +212,6 @@
       },
       "prompt": "In what year was the first email sent?",
       "answer": 1971,
-      "scale": 10,
       "source": {
         "name": "Computer History Museum",
         "url": "https://www.computerhistory.org/",
@@ -281,7 +278,6 @@
       },
       "prompt": "In what year did the Berlin Wall fall?",
       "answer": 1989,
-      "scale": 10,
       "source": {
         "name": "Berlin Wall Foundation",
         "url": "https://www.stiftung-berliner-mauer.de/en",
@@ -370,7 +366,6 @@
       },
       "prompt": "In what year did the first Harry Potter book get published?",
       "answer": 1997,
-      "scale": 10,
       "source": {
         "name": "Bloomsbury",
         "url": "https://www.bloomsbury.com/",
@@ -437,7 +432,6 @@
       },
       "prompt": "In what year did the first Star Wars film premiere?",
       "answer": 1977,
-      "scale": 10,
       "source": {
         "name": "StarWars.com",
         "url": "https://www.starwars.com/",
@@ -504,7 +498,6 @@
       },
       "prompt": "In what year was the first successful powered aeroplane flight?",
       "answer": 1903,
-      "scale": 15,
       "source": {
         "name": "Smithsonian",
         "url": "https://airandspace.si.edu/",

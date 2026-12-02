@@ -1,17 +1,23 @@
 import bank from "@/generated/questions.json";
+import schedule from "@/generated/schedule.json";
 import { QUESTIONS_PER_DAY } from "@/lib/config";
+import { resolveDailyQuestions } from "@/lib/schedule";
+import type { QuestionBankFile, ScheduleFile } from "@/types/content";
 import type { Question } from "@/types/game";
 
-// Temporary bridge until the generated schedule is wired into the game.
-// The bank is grouped into fixed-size daily sets so the existing flow keeps
-// working. Only complete sets are exposed.
-const questions = bank.questions as unknown as Question[];
+const bankFile = bank as QuestionBankFile;
+const scheduleFile = schedule as ScheduleFile;
 
-export const questionSets: Question[][] = [];
-for (
-  let index = 0;
-  index + QUESTIONS_PER_DAY <= questions.length;
-  index += QUESTIONS_PER_DAY
-) {
-  questionSets.push(questions.slice(index, index + QUESTIONS_PER_DAY));
+export function getQuestionsForDate(dateKey: string, dayNumber: number): Question[] {
+  return resolveDailyQuestions(
+    scheduleFile,
+    bankFile.questions,
+    dateKey,
+    dayNumber,
+    QUESTIONS_PER_DAY,
+  );
+}
+
+export function isScheduledDate(dateKey: string): boolean {
+  return Boolean(scheduleFile.days[dateKey]);
 }
