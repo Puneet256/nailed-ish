@@ -2,23 +2,29 @@
   "name": "nailed-ish",
   "version": "0.1.0",
   "private": true,
+  "engines": {
+    "node": "22.x"
+  },
   "scripts": {
     "dev": "next dev",
     "predev": "npm run content:build",
     "build": "next build",
-    "start": "next start",
+    "start": "serve out -l 3000",
+    "preview": "npm run build && npm start",
     "lint": "eslint .",
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
     "test:watch": "vitest",
-    "check": "npm run typecheck && npm run lint && npm run test && npm run build",
+    "check": "npm run typecheck && npm run lint && npm run test && npm run content:check && npm run build",
     "content:validate": "tsx scripts/build-content.ts --validate",
     "content:build": "tsx scripts/build-content.ts",
+    "content:check": "tsx scripts/check-content-drift.ts",
     "content:preview": "tsx scripts/build-content.ts --preview",
     "prebuild": "npm run content:build"
   },
   "dependencies": {
     "next": "^15.5.0",
+    "posthog-js": "^1.456.5",
     "react": "^19.1.0",
     "react-dom": "^19.1.0"
   },
@@ -30,6 +36,7 @@
     "csv-parse": "^7.0.3",
     "eslint": "^9.0.0",
     "eslint-config-next": "^15.5.0",
+    "serve": "^14.2.8",
     "tsx": "^4.23.15",
     "typescript": "^5.0.0",
     "vitest": "^5.1.2"

@@ -73,6 +73,18 @@ export interface BuildContentResult {
   };
 }
 
+/** The exact text written to `src/generated/`, shared by build and drift check. */
+export function serializeGeneratedContent(result: BuildContentResult): {
+  questions: string;
+  schedule: string;
+} {
+  const bank: QuestionBankFile = { version: 1, questions: result.questions };
+  return {
+    questions: `${JSON.stringify(bank, null, 2)}\n`,
+    schedule: `${JSON.stringify(result.schedule, null, 2)}\n`,
+  };
+}
+
 interface RowContext {
   file: ContentFile;
   row: number;

@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { trackShareClicked } from "@/lib/analytics";
 
 export function ShareButton({ dayNumber, score, tiers, averageAccuracy }: {
   dayNumber: number; score: number; tiers: string; averageAccuracy: number;
@@ -10,6 +11,8 @@ export function ShareButton({ dayNumber, score, tiers, averageAccuracy }: {
   const shareText = `nailed...ish #${dayNumber}\n${tiers}\n${score}/500 · Avg accuracy ${averageLabel}%\nHow close can you get?`;
 
   async function share() {
+    trackShareClicked(dayNumber, score);
+
     // Kick off both actions in the same tick. Awaiting the clipboard first
     // spends the click's user activation, which makes navigator.share reject
     // with NotAllowedError and the native sheet never opens.

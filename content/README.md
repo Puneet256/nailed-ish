@@ -82,6 +82,7 @@ An override date must fall inside the generated schedule window, which runs from
 ```bash
 npm run content:validate                          # validate only
 npm run content:build                             # validate + write src/generated/
+npm run content:check                             # fail if src/generated/ is stale
 npm run content:preview -- --date=2026-12-25      # print one day's questions
 ```
 

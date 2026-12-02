@@ -2,12 +2,12 @@ import { mkdir, readFile, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { LAUNCH_DATE, QUESTIONS_PER_DAY } from "../src/lib/config";
 import { localDateKey } from "../src/lib/dates";
-import type { QuestionBankFile } from "../src/types/content";
 import {
   ContentValidationError,
   buildContent,
   dayNumberForDate,
   formatIssue,
+  serializeGeneratedContent,
 } from "./content-lib";
 
 const ROOT = process.cwd();
@@ -90,15 +90,15 @@ async function main(): Promise<void> {
   }
 
   await mkdir(GENERATED_DIR, { recursive: true });
-  const bank: QuestionBankFile = { version: 1, questions: result.questions };
+  const generated = serializeGeneratedContent(result);
   await writeFile(
     path.join(GENERATED_DIR, "questions.json"),
-    `${JSON.stringify(bank, null, 2)}\n`,
+    generated.questions,
     "utf8",
   );
   await writeFile(
     path.join(GENERATED_DIR, "schedule.json"),
-    `${JSON.stringify(result.schedule, null, 2)}\n`,
+    generated.schedule,
     "utf8",
   );
 

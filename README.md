@@ -15,20 +15,47 @@ Open http://localhost:3000.
 
 ```bash
 npm run build
+npm run preview   # build, then serve out/ on http://localhost:3000
 ```
 
-The project uses Next.js static export (`out/`). Deploy that directory to any static host that supports static files, such as Cloudflare Pages, Netlify or Vercel.
+The project uses Next.js static export (`out/`). `npm start` serves the exported site with `serve`; `next start` does not work with `output: "export"`.
+
+## Hosting
+
+The beta is deployed on Vercel. `next.config.ts` owns the static export, and `vercel.json` only adds security headers plus immutable caching for `/_next/static`; Vercel's Next.js integration serves `out/` automatically.
+
+Node 22 is pinned in `.nvmrc` and `package.json`. Set these Vercel environment variables, or leave the key empty to disable analytics:
+
+- `NEXT_PUBLIC_POSTHOG_KEY` — scope this to the **Production** environment so preview and branch deploys stay silent
+- `NEXT_PUBLIC_POSTHOG_HOST` (defaults to PostHog US Cloud)
+
+`.env.example` documents both. `.env*.local` is gitignored.
+
+## Analytics
+
+PostHog is loaded only in production builds that provide `NEXT_PUBLIC_POSTHOG_KEY`. Autocapture, automatic pageviews, pageleave, session recording, surveys, external dependency loading, person profiles and cookies are all disabled, and Do Not Track is respected. No prompt, answer, guess, URL or user identifier is sent.
+
+Events:
+
+- `app_opened` — day number, returning flag, first-seen bucket
+- `game_started` — day number
+- `question_answered` — question id, answer type, category, difficulty, score, accuracy
+- `game_completed` — day number, score, average accuracy, question count, tiers
+- `share_clicked` — day number, score
+
+Every event carries `is_returning`, `days_since_first_seen_bucket` (`new`, `0`, `1`, `2-3`, `4-7`, `8-14`, `15-30`, `31+`) and `$geoip_disable: true`. First-seen is stored only in the visitor's localStorage. For full IP removal, also enable "Discard IP data" in the PostHog project settings.
 
 ## Checks
 
 ```bash
-npm run typecheck   # TypeScript
-npm run lint        # ESLint
-npm test            # Vitest
-npm run check       # typecheck + lint + tests + production build
+npm run typecheck     # TypeScript
+npm run lint          # ESLint
+npm test              # Vitest
+npm run content:check # generated JSON matches content/*.csv
+npm run check         # typecheck + lint + tests + content drift + production build
 ```
 
-CI runs these checks on every push and pull request.
+CI runs these checks on every push and pull request, including the content drift check.
 
 ## Content
 
@@ -37,6 +64,7 @@ Question content is authored in CSV and compiled to JSON at build time:
 ```bash
 npm run content:validate
 npm run content:build
+npm run content:check
 npm run content:preview -- --date=2026-12-25
 ```
 
@@ -58,6 +86,7 @@ At runtime, `src/data/questions.ts` looks up the user's local calendar date in `
 - `src/lib/schedule.ts`: schedule lookup and bank fallback.
 - `src/data/questions.ts`: resolves a date to its five runtime questions.
 - `src/hooks/useLocalDate.ts`: local-date tracking and midnight rollover.
+- `src/lib/analytics.ts`: production-gated PostHog events and audience buckets.
 - `src/components/`: all game UI components.
 - `src/app/globals.css`: visual styling.
 

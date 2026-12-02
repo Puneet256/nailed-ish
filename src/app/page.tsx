@@ -7,6 +7,13 @@ import { AnswerReveal } from "@/components/AnswerReveal";
 import { DebugPanel } from "@/components/DebugPanel";
 import { ResultsScreen } from "@/components/ResultsScreen";
 import { getQuestionsForDate } from "@/data/questions";
+import {
+  initAnalytics,
+  trackAppOpened,
+  trackGameCompleted,
+  trackGameStarted,
+  trackQuestionAnswered,
+} from "@/lib/analytics";
 import { getDayNumberForDateKey, localDateKey } from "@/lib/dates";
 import { useLocalDate } from "@/hooks/useLocalDate";
 import { QUESTION_SECONDS } from "@/lib/config";
@@ -18,6 +25,14 @@ type Screen = "intro" | "question" | "reveal" | "results";
 
 export default function Home() {
   const today = useLocalDate();
+  const opened = useRef(false);
+
+  useEffect(() => {
+    if (!today || opened.current) return;
+    opened.current = true;
+    initAnalytics();
+    trackAppOpened(getDayNumberForDateKey(today));
+  }, [today]);
 
   if (!today) {
     return <LoadingScreen />;
@@ -158,6 +173,7 @@ function GameSession({ today }: { today: string }) {
     setGuess(defaultGuess(questions[nextIndex]));
     startTimer(nextIndex, results);
     setScreen("question");
+    trackGameStarted(dayNumber);
   };
 
   const lockAnswer = useCallback(() => {
@@ -168,7 +184,8 @@ function GameSession({ today }: { today: string }) {
     setPaused(false);
     persist(next);
     setScreen("reveal");
-  }, [screen, currentQuestion, guess, results, index, persist]);
+    trackQuestionAnswered(dayNumber, currentQuestion, result);
+  }, [screen, currentQuestion, guess, results, index, persist, dayNumber]);
 
   const togglePause = useCallback(() => {
     if (screen !== "question") return;
@@ -216,6 +233,7 @@ function GameSession({ today }: { today: string }) {
       setStreak(nextStreak);
       persist(results, true);
       setScreen("results");
+      trackGameCompleted(dayNumber, results);
     } else {
       const nextIndex = index + 1;
       setIndex(nextIndex);
