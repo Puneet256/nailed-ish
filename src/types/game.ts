@@ -1,19 +1,8 @@
-export type QuestionType = "quantity" | "year";
+import type { ContentQuestion } from "./content";
 
-export interface Question {
-  id: string;
-  type: QuestionType;
-  prompt: string;
-  unit: string;
-  min: number;
-  max: number;
-  answer: number;
-  fact: string;
-  source: { name: string; url: string };
-  category: string;
-  scale?: number;
-  step?: number;
-}
+export type Question = ContentQuestion;
+
+export type AccuracyTier = "🎯" | "🟢" | "🟡" | "🟠" | "🔴";
 
 export interface GuessResult {
   questionId: string;
@@ -23,8 +12,6 @@ export interface GuessResult {
   foldError: number;
   tier: AccuracyTier;
 }
-
-export type AccuracyTier = "🎯" | "🟢" | "🟡" | "🟠" | "🔴";
 
 export interface SavedGame {
   dayNumber: number;
