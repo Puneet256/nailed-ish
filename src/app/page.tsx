@@ -6,8 +6,9 @@ import { QuestionCard } from "@/components/QuestionCard";
 import { AnswerReveal } from "@/components/AnswerReveal";
 import { DebugPanel } from "@/components/DebugPanel";
 import { ResultsScreen } from "@/components/ResultsScreen";
-import { questionSets } from "@/data/questions";
-import { getDailySet, getDayNumber, localDateKey } from "@/lib/dates";
+import { getQuestionsForDate } from "@/data/questions";
+import { getDayNumberForDateKey, localDateKey } from "@/lib/dates";
+import { useLocalDate } from "@/hooks/useLocalDate";
 import { QUESTION_SECONDS } from "@/lib/config";
 import { defaultGuess, scoreGuess } from "@/lib/scoring";
 import { readGame, readStreak, writeGame, writeStreak } from "@/lib/storage";
@@ -16,9 +17,32 @@ import type { GuessResult, SavedGame } from "@/types/game";
 type Screen = "intro" | "question" | "reveal" | "results";
 
 export default function Home() {
-  const today = useMemo(() => localDateKey(), []);
-  const dayNumber = useMemo(() => getDayNumber(), []);
-  const questions = useMemo(() => getDailySet(questionSets, dayNumber), [dayNumber]);
+  const today = useLocalDate();
+
+  if (!today) {
+    return <LoadingScreen />;
+  }
+
+  // Remounting on the date key guarantees that timers, guesses and the
+  // in-progress question reset cleanly at local midnight.
+  return <GameSession key={today} today={today} />;
+}
+
+function LoadingScreen() {
+  return (
+    <main className="page-shell">
+      <div className="loading-card">Getting today&apos;s guesses ready...</div>
+    </main>
+  );
+}
+
+function GameSession({ today }: { today: string }) {
+  const dayNumber = useMemo(() => getDayNumberForDateKey(today), [today]);
+  const questions = useMemo(
+    () => getQuestionsForDate(today, dayNumber),
+    [today, dayNumber],
+  );
+  const questionIds = useMemo(() => questions.map((question) => question.id), [questions]);
   const [screen, setScreen] = useState<Screen>("intro");
   const [index, setIndex] = useState(0);
   const [guess, setGuess] = useState(() => (questions[0] ? defaultGuess(questions[0]) : 0));
@@ -35,6 +59,7 @@ export default function Home() {
     const game: SavedGame = {
       dayNumber,
       date: today,
+      questionIds,
       guesses: nextResults,
       completed,
       ...(active ? {
@@ -44,7 +69,7 @@ export default function Home() {
       } : {}),
     };
     writeGame(game);
-  }, [dayNumber, today]);
+  }, [dayNumber, today, questionIds]);
 
   const startTimer = useCallback((questionIndex: number, nextResults: GuessResult[]) => {
     const deadline = Date.now() + QUESTION_SECONDS * 1000;
@@ -62,12 +87,27 @@ export default function Home() {
       setHydrated(true);
       return;
     }
-    setResults(saved.guesses);
+    // Content can change between deployments. If today's set no longer matches
+    // the saved guesses, start the day fresh instead of pairing mismatched
+    // questions and scores.
+    if (
+      saved.questionIds &&
+      saved.questionIds.join("|") !== questionIds.join("|")
+    ) {
+      setHydrated(true);
+      return;
+    }
+    // Re-score saved guesses against the current questions so a scoring change
+    // (or an older saved schema) can never show stale accuracy.
+    const restored = saved.guesses
+      .slice(0, questions.length)
+      .map((savedGuess, i) => scoreGuess(questions[i], savedGuess.guess));
+    setResults(restored);
     if (saved.completed) {
       setScreen("results");
     } else if (
       saved.paused &&
-      saved.activeIndex === saved.guesses.length &&
+      saved.activeIndex === restored.length &&
       questions[saved.activeIndex]
     ) {
       // Resume a paused question with its frozen remaining time.
@@ -79,7 +119,7 @@ export default function Home() {
       setScreen("question");
     } else if (
       typeof saved.deadline === "number" &&
-      saved.activeIndex === saved.guesses.length &&
+      saved.activeIndex === restored.length &&
       questions[saved.activeIndex]
     ) {
       // Resume the question that was in progress, keeping the elapsed time.
@@ -94,22 +134,22 @@ export default function Home() {
       } else {
         // Time ran out while away; start fresh instead of auto-locking a
         // guess the player never actually set.
-        startTimer(questionIndex, saved.guesses);
+        startTimer(questionIndex, restored);
         setScreen("question");
       }
-    } else if (saved.guesses.length > 0) {
-      const questionIndex = saved.guesses.length;
+    } else if (restored.length > 0) {
+      const questionIndex = restored.length;
       if (questions[questionIndex]) {
         setIndex(questionIndex);
         setGuess(defaultGuess(questions[questionIndex]));
-        startTimer(questionIndex, saved.guesses);
+        startTimer(questionIndex, restored);
         setScreen("question");
       } else {
         setScreen("results");
       }
     }
     setHydrated(true);
-  }, [today, dayNumber, questions, startTimer]);
+  }, [today, dayNumber, questions, questionIds, startTimer]);
 
   const start = () => {
     if (results.length >= questions.length) { setScreen("results"); return; }
@@ -186,7 +226,7 @@ export default function Home() {
   };
 
   if (!hydrated || !currentQuestion) {
-    return <main className="page-shell"><div className="loading-card">Getting today&apos;s guesses ready...</div></main>;
+    return <LoadingScreen />;
   }
 
   return (

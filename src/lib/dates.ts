@@ -14,6 +14,24 @@ export function getDayNumber(date = new Date()): number {
   return Math.max(1, diff + 1);
 }
 
-export function getDailySet<T>(sets: T[][], dayNumber: number): T[] {
-  return sets[(dayNumber - 1) % sets.length] ?? sets[0] ?? [];
+export function getDayNumberForDateKey(dateKey: string): number {
+  const [year, month, day] = dateKey.split("-").map(Number);
+  return getDayNumber(new Date(year, month - 1, day));
+}
+
+/**
+ * Milliseconds until the next local midnight. A small buffer makes sure the
+ * timer fires after the calendar day has actually changed.
+ */
+export function msUntilNextLocalMidnight(now = new Date()): number {
+  const next = new Date(
+    now.getFullYear(),
+    now.getMonth(),
+    now.getDate() + 1,
+    0,
+    0,
+    0,
+    250,
+  );
+  return Math.max(0, next.getTime() - now.getTime());
 }

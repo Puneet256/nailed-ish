@@ -2,8 +2,8 @@
 
 import { useState } from "react";
 import type { Question, GuessResult } from "@/types/game";
-import { formatFold, formatQuestionNumber, unitLabel } from "@/lib/format";
-import { getAverageFoldError, getDailyScore } from "@/lib/scoring";
+import { formatQuestionNumber, unitLabel } from "@/lib/format";
+import { getAverageAccuracy, getDailyScore } from "@/lib/scoring";
 import { ShareButton } from "./ShareButton";
 
 export function ResultsScreen({ dayNumber, questions, results, streak }: {
@@ -11,7 +11,8 @@ export function ResultsScreen({ dayNumber, questions, results, streak }: {
 }) {
   const [expanded, setExpanded] = useState<Set<string>>(() => new Set());
   const score = getDailyScore(results);
-  const average = getAverageFoldError(results);
+  const averageAccuracy = getAverageAccuracy(results);
+  const averageLabel = averageAccuracy.toFixed(2);
   const tiers = results.map((r) => r.tier).join("");
 
   const toggle = (questionId: string) => {
@@ -31,7 +32,7 @@ export function ResultsScreen({ dayNumber, questions, results, streak }: {
       <div className="big-score">{score}<span>/500</span></div>
       <p className="results-subtitle">You got {score} out of 500 points.</p>
       <div className="results-stats">
-        <div><strong>{formatFold(average)}</strong><span>average fold-error</span></div>
+        <div><strong>{averageLabel}%</strong><span>average accuracy</span></div>
         <div><strong>🔥 {streak}</strong><span>day streak</span></div>
       </div>
       <div className="result-list">
@@ -107,7 +108,7 @@ export function ResultsScreen({ dayNumber, questions, results, streak }: {
           );
         })}
       </div>
-      <ShareButton dayNumber={dayNumber} score={score} tiers={tiers} average={average} />
+      <ShareButton dayNumber={dayNumber} score={score} tiers={tiers} averageAccuracy={averageAccuracy} />
       <p className="come-back">Same time tomorrow?</p>
     </section>
   );

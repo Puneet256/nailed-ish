@@ -47,7 +47,7 @@ npm run content:preview -- --date=2026-12-25
 
 See `content/README.md` for the column reference and authoring rules. `prebuild` regenerates the JSON before every production build.
 
-The runtime still reads the seed sets in `src/data/questions.ts`; wiring the generated schedule into the game is the next phase.
+At runtime, `src/data/questions.ts` looks up the user's local calendar date in `schedule.json` and resolves the five question IDs against `questions.json`. Dates outside the generated window fall back to cycling through complete bank sets, so the game stays playable while the reviewed bank grows. Overrides are already baked into `schedule.json` at build time.
 
 ## Where to edit
 
@@ -55,14 +55,19 @@ The runtime still reads the seed sets in `src/data/questions.ts`; wiring the gen
 - `content/overrides.csv`: festival/theme day overrides.
 - `src/lib/config.ts`: set the launch date and timer length.
 - `src/lib/scoring.ts`: scoring formulas and accuracy tiers.
+- `src/lib/schedule.ts`: schedule lookup and bank fallback.
+- `src/data/questions.ts`: resolves a date to its five runtime questions.
+- `src/hooks/useLocalDate.ts`: local-date tracking and midnight rollover.
 - `src/components/`: all game UI components.
 - `src/app/globals.css`: visual styling.
 
 ## How daily questions work
 
-The content script assigns five reviewed questions to every date from `LAUNCH_DATE` onward, producing `src/generated/schedule.json`. An override date replaces that day's bank set, and the replaced set is skipped forever. Once the generated schedule is wired into the game, a day will be selected by the user's local calendar date, so every timezone gets a new set at local midnight.
+The content script assigns five reviewed questions to every date from `LAUNCH_DATE` onward, producing `src/generated/schedule.json`. An override date replaces that day's bank set, and the replaced set is skipped forever.
 
-Until then, the game calculates a day number from the local calendar date and `LAUNCH_DATE`, then cycles through the illustrative sets in `src/data/questions.ts`.
+The game selects a day by the user's local calendar date, so every timezone gets a new set at local midnight. `useLocalDate` also rolls the session over when a tab regains focus, which handles laptops that were asleep across midnight. A saved game is only restored when its date, day number and question IDs all match the current schedule; otherwise the day starts fresh.
+
+If today is outside the generated schedule (for example, after the reviewed bank runs out), the runtime falls back to cycling through complete bank sets. Add reviewed questions to extend the real schedule.
 
 ## Browser-only limitations
 
@@ -81,4 +86,13 @@ A debug panel appears when the URL includes `?debug=1`. The panel can:
 
 ## Scoring
 
-Quantity questions use absolute base-10 log ratio error. Year questions use the PRD's scaled absolute-year error. Each question scores from 100 down to zero over an error range of 1.5. Daily score is out of 500. Average fold-error is the geometric mean of each question's fold-error.
+Every question gets one comparable 0-100 accuracy number, computed with a type-specific tolerance:
+
+- **Quantity (log):** base-10 log-ratio error; 10× off is a full miss.
+- **Quantity (linear/discrete):** absolute error over half the slider span.
+- **Percent:** percentage-point error; 15 points off is a full miss.
+- **Year:** absolute-year error; 30 years off is a full miss by default, or the question's `scale` when set (e.g. `200` for ancient history).
+
+Accuracy falls linearly from 100 at an exact answer to 0 at the tolerance. A question's score is the rounded accuracy, and the daily score is the sum of the five scores, out of 500.
+
+Accuracy tiers come from the same number: 🎯 95+, 🟢 80+, 🟡 60+, 🟠 30+, 🔴 below 30. The results screen reports average accuracy as the mean question accuracy, shown with two decimal places.

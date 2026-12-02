@@ -1,21 +1,34 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
-import { questionSets } from "@/data/questions";
+import { getQuestionsForDate, isScheduledDate } from "@/data/questions";
 import { QUESTION_SECONDS } from "@/lib/config";
-import { getDailySet, getDayNumber, localDateKey } from "@/lib/dates";
+import { getDayNumberForDateKey, localDateKey } from "@/lib/dates";
 import { defaultGuess, scoreGuess } from "@/lib/scoring";
 import { clearAll, clearGame, clearStreak, readGame, readStreak, writeGame } from "@/lib/storage";
 import type { GuessResult, SavedGame } from "@/types/game";
 
+function todayContext() {
+  const date = localDateKey();
+  return { date, dayNumber: getDayNumberForDateKey(date) };
+}
+
 function todayQuestions() {
-  return getDailySet(questionSets, getDayNumber());
+  const { date, dayNumber } = todayContext();
+  return getQuestionsForDate(date, dayNumber);
 }
 
 function currentGame(): SavedGame | null {
   const game = readGame();
-  const dayNumber = getDayNumber();
-  return game && game.date === localDateKey() && game.dayNumber === dayNumber ? game : null;
+  const { date, dayNumber } = todayContext();
+  if (!game || game.date !== date || game.dayNumber !== dayNumber) return null;
+
+  if (game.questionIds) {
+    const ids = todayQuestions().map((question) => question.id);
+    if (game.questionIds.join("|") !== ids.join("|")) return null;
+  }
+
+  return game;
 }
 
 export function DebugPanel({ paused, canPause, onTogglePause }: {
@@ -76,9 +89,11 @@ export function DebugPanel({ paused, canPause, onTogglePause }: {
     const guesses: GuessResult[] = [...(active?.guesses ?? [])].slice(0, activeIndex);
     guesses.push(scoreGuess(question, defaultGuess(question)));
     const completed = guesses.length >= questions.length;
+    const { date, dayNumber } = todayContext();
     writeGame({
-      dayNumber: getDayNumber(),
-      date: localDateKey(),
+      dayNumber,
+      date,
+      questionIds: questions.map((item) => item.id),
       guesses,
       completed,
       ...(completed ? {} : { activeIndex: guesses.length, deadline: Date.now() + QUESTION_SECONDS * 1000 }),
@@ -93,7 +108,14 @@ export function DebugPanel({ paused, canPause, onTogglePause }: {
     for (let i = guesses.length; i < questions.length; i += 1) {
       guesses.push(scoreGuess(questions[i], defaultGuess(questions[i])));
     }
-    writeGame({ dayNumber: getDayNumber(), date: localDateKey(), guesses, completed: true });
+    const { date, dayNumber } = todayContext();
+    writeGame({
+      dayNumber,
+      date,
+      questionIds: questions.map((item) => item.id),
+      guesses,
+      completed: true,
+    });
     reload();
   };
 
@@ -125,7 +147,8 @@ export function DebugPanel({ paused, canPause, onTogglePause }: {
         <button onClick={() => setOpen(false)} aria-label="Close debug panel">×</button>
       </div>
       <div className="debug-state">
-        <span>day <b>{getDayNumber()}</b></span>
+        <span>day <b>{getDayNumberForDateKey(localDateKey())}</b></span>
+        <span>set <b>{isScheduledDate(localDateKey()) ? "scheduled" : "fallback"}</b></span>
         <span>guesses <b>{game?.guesses.length ?? 0}</b></span>
         <span>active <b>{game?.activeIndex ?? "—"}</b></span>
         <span>left <b>{remaining ?? "—"}</b></span>
