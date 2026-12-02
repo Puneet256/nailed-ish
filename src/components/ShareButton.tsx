@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { formatFold } from "@/lib/scoring";
+import { formatFold } from "@/lib/format";
 
 export function ShareButton({ dayNumber, score, tiers, average }: {
   dayNumber: number; score: number; tiers: string; average: number;

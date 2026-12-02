@@ -1,7 +1,7 @@
 import { QUESTION_SECONDS } from "@/lib/config";
 import type { Question } from "@/types/game";
 import { Countdown } from "./Countdown";
-import { NumberSlider } from "./NumberSlider";
+import { EstimateSlider } from "./EstimateSlider";
 
 export function QuestionCard({ question, index, total, seconds, guess, onGuess, onLock, locked }: {
   question: Question; index: number; total: number; seconds: number; guess: number;
@@ -19,7 +19,7 @@ export function QuestionCard({ question, index, total, seconds, guess, onGuess, 
         <h1>{question.prompt}</h1>
         <p>Trust your gut. You have {QUESTION_SECONDS} seconds.</p>
       </div>
-      <NumberSlider question={question} value={guess} onChange={onGuess} disabled={locked} />
+      <EstimateSlider question={question} value={guess} onChange={onGuess} disabled={locked} />
       <button className="primary-button lock-button" onClick={onLock} disabled={locked}>Lock it in <span>→</span></button>
     </section>
   );

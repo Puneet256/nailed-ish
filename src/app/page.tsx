@@ -21,7 +21,7 @@ export default function Home() {
   const questions = useMemo(() => getDailySet(questionSets, dayNumber), [dayNumber]);
   const [screen, setScreen] = useState<Screen>("intro");
   const [index, setIndex] = useState(0);
-  const [guess, setGuess] = useState(questions[0]?.type === "year" ? 2000 : Math.sqrt((questions[0]?.min ?? 1) * (questions[0]?.max ?? 100)));
+  const [guess, setGuess] = useState(() => (questions[0] ? defaultGuess(questions[0]) : 0));
   const [seconds, setSeconds] = useState(QUESTION_SECONDS);
   const [paused, setPaused] = useState(false);
   const [results, setResults] = useState<GuessResult[]>([]);
@@ -186,7 +186,7 @@ export default function Home() {
   };
 
   if (!hydrated || !currentQuestion) {
-    return <main className="page-shell"><div className="loading-card">Getting today's guesses ready...</div></main>;
+    return <main className="page-shell"><div className="loading-card">Getting today&apos;s guesses ready...</div></main>;
   }
 
   return (
@@ -200,7 +200,7 @@ export default function Home() {
             <h1>nailed<span>...</span>ish</h1>
             <p className="tagline">How close can you get?</p>
             <div className="intro-details"><span>5 QUESTIONS</span><i>·</i><span>DAILY</span><i>·</i><span>20 SECONDS EACH</span></div>
-            <button className="primary-button" onClick={start}>Play today's game <span>→</span></button>
+            <button className="primary-button" onClick={start}>Play today&apos;s game <span>→</span></button>
             <p className="intro-footnote">No sign-up. No pressure. Just a good guess.</p>
           </section>
         )}
